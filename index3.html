@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Modern WebSocket Chat</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            -khtml-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+
+        input,
+        textarea {
+            -webkit-user-select: text;
+            -khtml-user-select: text;
+            -moz-user-select: text;
+            -ms-user-select: text;
+            user-select: text;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            height: 90vh;
+            max-height: 800px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Login Styles */
+        #login {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            padding: 40px;
+            text-align: center;
+            background: white;
+        }
+
+        #login h2 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+            font-weight: 300;
+        }
+
+        #login h2 i {
+            color: #667eea;
+            margin-right: 15px;
+        }
+
+        .login-form {
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 15px 20px;
+            border: 2px solid #e9ecef;
+            border-radius: 50px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            background: #f8f9fa;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            touch-action: manipulation;
+        }
+
+        .btn:hover,
+        .btn:active {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn i {
+            margin-right: 10px;
+        }
+
+        /* App Styles */
+        #app {
+            display: none;
+            height: 100%;
+            flex-direction: column;
+        }
+
+        .mobile-header {
+            display: none;
+            padding: 15px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .mobile-header-left,
+        .mobile-header-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .menu-toggle,
+        .back-btn,
+        .mobile-add-btn,
+        .logout-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+        }
+
+        .menu-toggle:hover,
+        .back-btn:hover,
+        .mobile-add-btn:hover,
+        .logout-btn:hover,
+        .menu-toggle:active,
+        .back-btn:active,
+        .mobile-add-btn:active,
+        .logout-btn:active {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.1);
+        }
+
+        #mobileTitle {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .chat-container {
+            display: flex;
+            height: 100%;
+            position: relative;
+        }
+
+        /* Sidebar Styles */
+        .sidebar {
+            width: 350px;
+            background: #f8f9fa;
+            border-right: 1px solid #e9ecef;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.3s ease;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .sidebar-header h3 {
+            font-weight: 600;
+            font-size: 1.2rem;
+            flex: 1;
+        }
+
+        .sidebar-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .add-contact-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+        }
+
+        .add-contact-btn:hover,
+        .add-contact-btn:active {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.1);
+        }
+
+        .add-contact-form {
+            padding: 20px;
+            background: #e3f2fd;
+            border-bottom: 1px solid #bbdefb;
+            display: none;
+        }
+
+        .add-contact-form input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #90caf9;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+
+        .form-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-small {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            touch-action: manipulation;
+        }
+
+        .btn-primary {
+            background: #2196f3;
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-small:hover,
+        .btn-small:active {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .contact-list {
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .contact-item {
+            padding: 15px 20px;
+            border-bottom: 1px solid #e9ecef;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            touch-action: manipulation;
+        }
+
+        .contact-item:hover,
+        .contact-item:active {
+            background: #e3f2fd;
+        }
+
+        .contact-item.active {
+            background: #2196f3;
+            color: white;
+        }
+
+        .contact-avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .contact-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .contact-name {
+            font-weight: 600;
+            margin-bottom: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .contact-status {
+            font-size: 12px;
+            opacity: 0.7;
+        }
+
+        .contact-item.active .contact-avatar {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Chat Area Styles */
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: white;
+            min-width: 0;
+        }
+
+        .chat-header {
+            padding: 20px;
+            background: white;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .chat-header-avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .chat-header-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .chat-header-info h3 {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .chat-header-info .status {
+            font-size: 14px;
+            color: #28a745;
+        }
+
+        .message-area {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            display: flex;
+            flex-direction: column-reverse;
+            gap: 15px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .message {
+            max-width: 70%;
+            padding: 12px 18px;
+            border-radius: 20px;
+            word-wrap: break-word;
+            position: relative;
+            animation: messageSlide 0.3s ease-out;
+        }
+
+        @keyframes messageSlide {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.sent {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+
+        .message.received {
+            align-self: flex-start;
+            background: white;
+            color: #333;
+            border: 1px solid #e9ecef;
+            border-bottom-left-radius: 5px;
+        }
+
+        .message-content {
+            margin-bottom: 5px;
+            line-height: 1.4;
+        }
+
+        .message-time {
+            font-size: 11px;
+            opacity: 0.7;
+            text-align: right;
+        }
+
+        .message.received .message-time {
+            text-align: left;
+        }
+
+        .message-input-area {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e9ecef;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .message-input {
+            flex: 1;
+            padding: 12px 20px;
+            border: 1px solid #e9ecef;
+            border-radius: 25px;
+            font-size: 14px;
+            resize: none;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .message-input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .send-btn {
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+        }
+
+        .send-btn:hover,
+        .send-btn:active {
+            transform: scale(1.1);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .empty-chat {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #6c757d;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .empty-chat i {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+
+        .empty-chat h3 {
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        /* Mobile Responsive Design */
+        @media (max-width: 768px) {
+            body {
+                padding: 0;
+            }
+
+            .container {
+                height: 100vh;
+                max-height: none;
+                border-radius: 0;
+                margin: 0;
+            }
+
+            #login {
+                padding: 20px;
+                border-radius: 0;
+            }
+
+            #login h2 {
+                font-size: 1.8rem;
+            }
+
+            .mobile-header {
+                display: flex;
+            }
+
+            .sidebar {
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                z-index: 1000;
+                transform: translateX(-100%);
+            }
+
+            .sidebar.show {
+                transform: translateX(0);
+            }
+
+            .chat-area {
+                width: 100%;
+            }
+
+            .message {
+                max-width: 85%;
+            }
+
+            .message-input-area {
+                padding: 15px;
+            }
+        }
+
+        /* Mobile Add Contact Overlay */
+        .mobile-add-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+
+        .mobile-add-form {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        .mobile-add-form h3 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .mobile-add-form input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 16px;
+        }
+
+        .mobile-form-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        /* Logout Modal */
+        .logout-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 3000;
+        }
+
+        .logout-modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+        }
+
+        .logout-modal h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .logout-modal p {
+            margin-bottom: 25px;
+            color: #666;
+        }
+
+        .logout-modal-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        /* Connection Status */
+        .connection-status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+
+        .connection-status.connected {
+            background: #28a745;
+            color: white;
+        }
+
+        .connection-status.demo {
+            background: #17a2b8;
+            color: white;
+        }
+
+        .connection-status.disconnected {
+            background: #dc3545;
+            color: white;
+        }
+
+        .connection-status.connecting {
+            background: #ffc107;
+            color: #333;
+        }
+
+        /* Demo Notice */
+        .demo-notice {
+            background: #e3f2fd;
+            border: 1px solid #90caf9;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 20px;
+            text-align: center;
+            color: #1976d2;
+        }
+
+        .demo-notice h4 {
+            margin-bottom: 10px;
+            color: #1565c0;
+        }
+
+        .demo-notice p {
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div id="login">
+            <h2><i class="fas fa-comments"></i> Modern Chat</h2>
+            <div class="demo-notice">
+                <h4><i class="fas fa-info-circle"></i> Demo Mode</h4>
+                <p>This is a demo version that simulates chat functionality.</p>
+                <p>Messages are stored locally and auto-responses are generated.</p>
+            </div>
+            <div class="login-form">
+                <div class="input-group">
+                    <input type="text" id="username" placeholder="Enter your name" />
+                </div>
+                <button class="btn" onclick="login()">
+                    <i class="fas fa-sign-in-alt"></i> Start Demo
+                </button>
+            </div>
+        </div>
+
+        <div id="app">
+            <div class="mobile-header">
+                <div class="mobile-header-left">
+                    <button class="menu-toggle" onclick="toggleSidebar()">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <button class="back-btn" onclick="backToContacts()" style="display: none;">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                </div>
+                <h3 id="mobileTitle">Contacts</h3>
+                <div class="mobile-header-right">
+                    <button class="mobile-add-btn" onclick="showMobileAddContact()">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                    <button class="logout-btn" onclick="showLogoutModal()">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="chat-container">
+                <div class="sidebar" id="sidebar">
+                    <div class="sidebar-header">
+                        <h3><i class="fas fa-users"></i> Contacts</h3>
+                        <div class="sidebar-actions">
+                            <button class="add-contact-btn" onclick="toggleAddContact()">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                            <button class="add-contact-btn" onclick="showLogoutModal()">
+                                <i class="fas fa-sign-out-alt"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="add-contact-form" id="addContactForm">
+                        <input type="text" id="newContactName" placeholder="Enter contact name" />
+                        <div class="form-buttons">
+                            <button class="btn-small btn-primary" onclick="addContact()">
+                                <i class="fas fa-plus"></i> Add
+                            </button>
+                            <button class="btn-small btn-secondary" onclick="toggleAddContact()">
+                                <i class="fas fa-times"></i> Cancel
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="contact-list" id="contactList">
+                        <!-- Contacts will be loaded here -->
+                    </div>
+                </div>
+
+                <div class="chat-area">
+                    <div class="chat-header" id="chatHeader" style="display: none;">
+                        <div class="chat-header-avatar" id="chatAvatar"></div>
+                        <div class="chat-header-info">
+                            <h3 id="chatWith">Select a contact</h3>
+                            <div class="status">Online</div>
+                        </div>
+                    </div>
+
+                    <div class="message-area" id="messageArea">
+                        <div class="empty-chat">
+                            <i class="fas fa-comment-dots"></i>
+                            <h3>Welcome to Modern Chat!</h3>
+                            <p>Add contacts and start chatting in demo mode</p>
+                        </div>
+                    </div>
+
+                    <div class="message-input-area" id="messageInputArea" style="display: none;">
+                        <input type="text" class="message-input" id="text" placeholder="Type your message..." />
+                        <button class="send-btn" id="sendBtn" onclick="send()">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Add Contact Overlay -->
+    <div class="mobile-add-overlay" id="mobileAddOverlay">
+        <div class="mobile-add-form">
+            <h3><i class="fas fa-user-plus"></i> Add Contact</h3>
+            <input type="text" id="mobileNewContactName" placeholder="Enter contact name" />
+            <div class="mobile-form-buttons">
+                <button class="btn-small btn-primary" onclick="addMobileContact()">
+                    <i class="fas fa-plus"></i> Add Contact
+                </button>
+                <button class="btn-small btn-secondary" onclick="hideMobileAddContact()">
+                    <i class="fas fa-times"></i> Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Logout Modal -->
+    <div class="logout-modal" id="logoutModal">
+        <div class="logout-modal-content">
+            <h3><i class="fas fa-sign-out-alt"></i> Logout</h3>
+            <p>Are you sure you want to logout?</p>
+            <div class="logout-modal-buttons">
+                <button class="btn-small btn-danger" onclick="logout()">
+                    <i class="fas fa-check"></i> Yes, Logout
+                </button>
+                <button class="btn-small btn-secondary" onclick="hideLogoutModal()">
+                    <i class="fas fa-times"></i> Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Connection Status -->
+    <div class="connection-status demo" id="connectionStatus">
+        <i class="fas fa-desktop"></i> Demo Mode
+    </div>
+
+    <script>
+        // Removed WebSocket dependencies and created local demo functionality
+        let currentUser = '';
+        let currentChat = '';
+        let contacts = new Set();
+        let messages = new Map(); // Store messages by chat partner
+        let isConnected = true; // Always connected in demo mode
+
+        // Message structure matching the specified format
+        class ChatMessage {
+            constructor(from, to, text, type = 'CHAT') {
+                this.messageId = this.generateMessageId();
+                this.type = type;
+                this.from = from;
+                this.to = to;
+                this.text = text;
+                this.time = this.getCurrentTime();
+                this.date = this.getCurrentDate();
+            }
+
+            generateMessageId() {
+                return Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+            }
+
+            getCurrentTime() {
+                const now = new Date();
+                return now.toTimeString().split(' ')[0]; // HH:mm:ss format
+            }
+
+            getCurrentDate() {
+                const now = new Date();
+                return now.toISOString().split('T')[0]; // yyyy-MM-dd format
+            }
+        }
+
+        // Added demo auto-responses
+        const demoResponses = [
+            "That's interesting! Tell me more.",
+            "I completely agree with you.",
+            "Thanks for sharing that with me.",
+            "How was your day today?",
+            "That sounds like a great idea!",
+            "I'm doing well, thanks for asking.",
+            "What do you think about that?",
+            "That's really cool!",
+            "I haven't thought about it that way.",
+            "Thanks for the update!",
+            "Hope you're having a great day!",
+            "That's awesome news!",
+            "I understand what you mean.",
+            "Let me know if you need anything.",
+            "That's a good point!"
+        ];
+
+        function updateConnectionStatus(status) {
+            const statusElement = document.getElementById('connectionStatus');
+            statusElement.className = `connection-status ${status}`;
+            
+            switch(status) {
+                case 'demo':
+                    statusElement.innerHTML = '<i class="fas fa-desktop"></i> Demo Mode';
+                    isConnected = true;
+                    break;
+                case 'connected':
+                    statusElement.innerHTML = '<i class="fas fa-wifi"></i> Connected';
+                    isConnected = true;
+                    break;
+                case 'connecting':
+                    statusElement.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Connecting...';
+                    isConnected = false;
+                    break;
+                case 'disconnected':
+                    statusElement.innerHTML = '<i class="fas fa-wifi"></i> Disconnected';
+                    isConnected = false;
+                    break;
+            }
+        }
+
+        function login() {
+            const username = document.getElementById('username').value.trim();
+            if (!username) {
+                alert('Please enter your name');
+                return;
+            }
+
+            currentUser = username;
+            updateConnectionStatus('demo');
+            
+            // Initialize demo with some sample contacts
+            initializeDemoContacts();
+            
+            // Show app interface
+            document.getElementById('login').style.display = 'none';
+            document.getElementById('app').style.display = 'flex';
+        }
+
+        // Added demo initialization
+        function initializeDemoContacts() {
+            const demoContacts = ['Alice', 'Bob', 'Charlie', 'Diana'];
+            demoContacts.forEach(contact => {
+                if (contact !== currentUser) {
+                    addContactToList(contact);
+                    contacts.add(contact);
+                }
+            });
+        }
+
+        function handleIncomingMessage(message) {
+            const chatPartner = message.from === currentUser ? message.to : message.from;
+            
+            // Initialize messages array for this chat if it doesn't exist
+            if (!messages.has(chatPartner)) {
+                messages.set(chatPartner, []);
+            }
+            
+            // Add message to the beginning of the array (newest first)
+            messages.get(chatPartner).unshift(message);
+            
+            // Update UI if this is the current chat
+            if (currentChat === chatPartner) {
+                displayMessages(chatPartner);
+            }
+            
+            // Update contact list to show latest activity
+            updateContactActivity(chatPartner);
+        }
+
+        function updateContactActivity(contactName) {
+            const contactElement = document.querySelector(`[data-contact="${contactName}"]`);
+            if (contactElement) {
+                // Move contact to top of list for recent activity
+                const contactList = document.getElementById('contactList');
+                contactList.insertBefore(contactElement, contactList.firstChild);
+            }
+        }
+
+        function displayMessages(chatPartner) {
+            const messageArea = document.getElementById('messageArea');
+            const chatMessages = messages.get(chatPartner) || [];
+            
+            if (chatMessages.length === 0) {
+                messageArea.innerHTML = `
+                    <div class="empty-chat">
+                        <i class="fas fa-comment-dots"></i>
+                        <h3>Start chatting with ${chatPartner}!</h3>
+                        <p>Send your first message below</p>
+                    </div>
+                `;
+                return;
+            }
+
+            messageArea.innerHTML = '';
+            
+            chatMessages.forEach(message => {
+                const messageElement = document.createElement('div');
+                messageElement.className = `message ${message.from === currentUser ? 'sent' : 'received'}`;
+                
+                messageElement.innerHTML = `
+                    <div class="message-content">${escapeHtml(message.text)}</div>
+                    <div class="message-time">${message.time} • ${formatDate(message.date)}</div>
+                `;
+                
+                messageArea.appendChild(messageElement);
+            });
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            const today = new Date();
+            const yesterday = new Date(today);
+            yesterday.setDate(yesterday.getDate() - 1);
+            
+            if (date.toDateString() === today.toDateString()) {
+                return 'Today';
+            } else if (date.toDateString() === yesterday.toDateString()) {
+                return 'Yesterday';
+            } else {
+                return date.toLocaleDateString();
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Modified send function for demo mode
+        function send() {
+            const messageInput = document.getElementById('text');
+            const messageText = messageInput.value.trim();
+            
+            if (!messageText || !currentChat) {
+                return;
+            }
+
+            const chatMessage = new ChatMessage(currentUser, currentChat, messageText, 'CHAT');
+            
+            // Add to local messages immediately
+            if (!messages.has(currentChat)) {
+                messages.set(currentChat, []);
+            }
+            messages.get(currentChat).unshift(chatMessage);
+            
+            // Update UI
+            displayMessages(currentChat);
+            messageInput.value = '';
+            messageInput.focus();
+            
+            // Simulate auto-response in demo mode
+            setTimeout(() => {
+                simulateResponse(currentChat);
+            }, 1000 + Math.random() * 2000); // Random delay between 1-3 seconds
+        }
+
+        // Added demo response simulation
+        function simulateResponse(fromContact) {
+            const randomResponse = demoResponses[Math.floor(Math.random() * demoResponses.length)];
+            const responseMessage = new ChatMessage(fromContact, currentUser, randomResponse, 'CHAT');
+            
+            handleIncomingMessage(responseMessage);
+        }
+
+        function selectChat(contactName) {
+            currentChat = contactName;
+            
+            // Update active contact
+            document.querySelectorAll('.contact-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            document.querySelector(`[data-contact="${contactName}"]`).classList.add('active');
+            
+            // Update chat header
+            document.getElementById('chatHeader').style.display = 'flex';
+            document.getElementById('chatWith').textContent = contactName;
+            document.getElementById('chatAvatar').textContent = contactName.charAt(0).toUpperCase();
+            
+            // Show message input
+            document.getElementById('messageInputArea').style.display = 'flex';
+            
+            // Display messages
+            displayMessages(contactName);
+            
+            // Mobile: hide sidebar and show back button
+            if (window.innerWidth <= 768) {
+                document.getElementById('sidebar').classList.remove('show');
+                document.querySelector('.back-btn').style.display = 'flex';
+                document.querySelector('.menu-toggle').style.display = 'none';
+                document.getElementById('mobileTitle').textContent = contactName;
+            }
+            
+            // Focus message input
+            document.getElementById('text').focus();
+        }
+
+        function addContactToList(contactName) {
+            const contactList = document.getElementById('contactList');
+            const contactElement = document.createElement('div');
+            contactElement.className = 'contact-item';
+            contactElement.dataset.contact = contactName;
+            contactElement.onclick = () => selectChat(contactName);
+            
+            contactElement.innerHTML = `
+                <div class="contact-avatar">${contactName.charAt(0).toUpperCase()}</div>
+                <div class="contact-info">
+                    <div class="contact-name">${contactName}</div>
+                    <div class="contact-status">Online</div>
+                </div>
+            `;
+            
+            contactList.appendChild(contactElement);
+        }
+
+        function addContact() {
+            const contactName = document.getElementById('newContactName').value.trim();
+            if (!contactName) {
+                alert('Please enter a contact name');
+                return;
+            }
+            
+            if (contactName === currentUser) {
+                alert('You cannot add yourself as a contact');
+                return;
+            }
+            
+            if (contacts.has(contactName)) {
+                alert('Contact already exists');
+                return;
+            }
+            
+            addContactToList(contactName);
+            contacts.add(contactName);
+            
+            document.getElementById('newContactName').value = '';
+            toggleAddContact();
+        }
+
+        function addMobileContact() {
+            const contactName = document.getElementById('mobileNewContactName').value.trim();
+            if (!contactName) {
+                alert('Please enter a contact name');
+                return;
+            }
+            
+            if (contactName === currentUser) {
+                alert('You cannot add yourself as a contact');
+                return;
+            }
+            
+            if (contacts.has(contactName)) {
+                alert('Contact already exists');
+                return;
+            }
+            
+            addContactToList(contactName);
+            contacts.add(contactName);
+            
+            document.getElementById('mobileNewContactName').value = '';
+            hideMobileAddContact();
+        }
+
+        function toggleAddContact() {
+            const form = document.getElementById('addContactForm');
+            form.style.display = form.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function showMobileAddContact() {
+            document.getElementById('mobileAddOverlay').style.display = 'flex';
+        }
+
+        function hideMobileAddContact() {
+            document.getElementById('mobileAddOverlay').style.display = 'none';
+        }
+
+        function showLogoutModal() {
+            document.getElementById('logoutModal').style.display = 'flex';
+        }
+
+        function hideLogoutModal() {
+            document.getElementById('logoutModal').style.display = 'none';
+        }
+
+        function logout() {
+            // Reset application state
+            currentUser = '';
+            currentChat = '';
+            contacts.clear();
+            messages.clear();
+            isConnected = false;
+            
+            // Reset UI
+            document.getElementById('app').style.display = 'none';
+            document.getElementById('login').style.display = 'flex';
+            document.getElementById('username').value = '';
+            document.getElementById('contactList').innerHTML = '';
+            document.getElementById('messageArea').innerHTML = `
+                <div class="empty-chat">
+                    <i class="fas fa-comment-dots"></i>
+                    <h3>Welcome to Modern Chat!</h3>
+                    <p>Add contacts and start chatting in demo mode</p>
+                </div>
+            `;
+            document.getElementById('chatHeader').style.display = 'none';
+            document.getElementById('messageInputArea').style.display = 'none';
+            
+            hideLogoutModal();
+            updateConnectionStatus('disconnected');
+        }
+
+        // Mobile functions
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('show');
+        }
+
+        function backToContacts() {
+            document.getElementById('sidebar').classList.add('show');
+            document.querySelector('.back-btn').style.display = 'none';
+            document.querySelector('.menu-toggle').style.display = 'flex';
+            document.getElementById('mobileTitle').textContent = 'Contacts';
+        }
+
+        // Event listeners
+        document.addEventListener('DOMContentLoaded', function() {
+            // Enter key to send message
+            document.getElementById('text').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    send();
+                }
+            });
+            
+            // Enter key to login
+            document.getElementById('username').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    login();
+                }
+            });
+            
+            // Enter key to add contact
+            document.getElementById('newContactName').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    addContact();
+                }
+            });
+            
+            // Enter key to add mobile contact
+            document.getElementById('mobileNewContactName').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    addMobileContact();
+                }
+            });
+            
+            // Close mobile overlays on outside click
+            document.getElementById('mobileAddOverlay').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    hideMobileAddContact();
+                }
+            });
+            
+            document.getElementById('logoutModal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    hideLogoutModal();
+                }
+            });
+            
+            // Handle window resize
+            window.addEventListener('resize', function() {
+                if (window.innerWidth > 768) {
+                    document.getElementById('sidebar').classList.remove('show');
+                    document.querySelector('.back-btn').style.display = 'none';
+                    document.querySelector('.menu-toggle').style.display = 'flex';
+                    if (currentChat) {
+                        document.getElementById('mobileTitle').textContent = 'Contacts';
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
